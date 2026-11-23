@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AssignmentsPage } from './components/AssignmentsPage';
 import { firebaseConfigured } from './firebase';
-import { signInWithGoogle, useAuth } from './useAuth';
+import { redirectSignInError, signInWithGoogle, useAuth } from './useAuth';
 
 function SignInPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!firebaseConfigured) return;
+    redirectSignInError().then((failed) => {
+      if (failed) setError('登入沒有成功，請再試一次。');
+    });
+  }, []);
 
   async function signIn() {
     setBusy(true);

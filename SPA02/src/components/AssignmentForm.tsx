@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import {
-  COURSE_MAX,
-  TITLE_MAX,
   validateAssignmentInput,
   type Assignment,
-  type AssignmentForm as FormValues,
+  type AssignmentFormValues,
   type AssignmentInput,
   type FieldErrors,
 } from '../lib/assignments';
@@ -15,11 +13,11 @@ type Props = {
   onCancelEdit: () => void;
 };
 
-const EMPTY: FormValues = { title: '', course: '', dueDate: '' };
+const EMPTY: AssignmentFormValues = { title: '', course: '', dueDate: '' };
 
 export function AssignmentForm({ editing, onSubmit, onCancelEdit }: Props) {
   // 父元件以作業 ID 作為 key，換一筆作業時整個表單重新掛載，初始值直接來自 props。
-  const [values, setValues] = useState<FormValues>(() =>
+  const [values, setValues] = useState<AssignmentFormValues>(() =>
     editing ? { title: editing.title, course: editing.course, dueDate: editing.dueDate ?? '' } : EMPTY,
   );
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -44,7 +42,7 @@ export function AssignmentForm({ editing, onSubmit, onCancelEdit }: Props) {
     }
   }
 
-  const field = (name: keyof FormValues) => ({
+  const field = (name: keyof AssignmentFormValues) => ({
     value: values[name],
     onChange: (event: { target: { value: string } }) => setValues((current) => ({ ...current, [name]: event.target.value })),
     'aria-invalid': Boolean(errors[name]),
@@ -56,13 +54,13 @@ export function AssignmentForm({ editing, onSubmit, onCancelEdit }: Props) {
       <h2>{editing ? '修改作業' : '新增作業'}</h2>
       <label className="field">
         <span>作業名稱</span>
-        <input {...field('title')} maxLength={TITLE_MAX + 20} placeholder="例如：SPA02 期末專題" autoComplete="off" />
+        <input {...field('title')} placeholder="例如：SPA02 期末專題" autoComplete="off" />
         {errors.title && <small id="title-error" className="field-error">{errors.title}</small>}
       </label>
       <div className="field-row">
         <label className="field">
           <span>課程（選填）</span>
-          <input {...field('course')} maxLength={COURSE_MAX + 20} placeholder="例如：人工智慧應用開發" autoComplete="off" />
+          <input {...field('course')} placeholder="例如：人工智慧應用開發" autoComplete="off" />
           {errors.course && <small id="course-error" className="field-error">{errors.course}</small>}
         </label>
         <label className="field">

@@ -8,12 +8,13 @@ import {
   updateAssignment,
   watchAssignments,
 } from '../lib/assignmentStore';
+import { errorCode } from '../lib/errors';
 import { signOutUser } from '../useAuth';
 import { AssignmentForm } from './AssignmentForm';
 import { AssignmentItem } from './AssignmentItem';
 
 function errorMessage(error: unknown): string {
-  const code = (error as { code?: string }).code ?? '';
+  const code = errorCode(error);
   if (code.includes('permission-denied')) return '沒有權限存取這筆資料，請重新登入後再試。';
   if (code.includes('unavailable') || code.includes('network')) return '目前無法連線，請檢查網路後再試。';
   return '操作沒有成功，請稍後再試。';
@@ -23,7 +24,7 @@ export function AssignmentsPage({ user }: { user: User }) {
   const [items, setItems] = useState<Assignment[] | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const today = localDateString();
+  const today = useToday();
 
   useEffect(
     () =>
@@ -41,22 +42,19 @@ export function AssignmentsPage({ user }: { user: User }) {
   const { pending, done } = useMemo(() => groupAssignments(items ?? []), [items]);
   const editing = items?.find((item) => item.id === editingId) ?? null;
 
-  async function run(action: () => Promise<unknown>) {
-    try {
-      setError('');
-      await action();
-    } catch (actionError) {
-      setError(errorMessage(actionError));
-      throw actionError;
-    }
+  // Firestore 會先寫入本機快取並立即更新畫面，伺服器確認可能很久（離線時不會回來），
+  // 所以不等待寫入完成；失敗時再顯示錯誤。
+  function writeReportingErrors(write: () => Promise<unknown>) {
+    setError('');
+    write().catch((writeError) => setError(errorMessage(writeError)));
   }
 
   async function save(input: AssignmentInput) {
     if (editing) {
-      await run(() => updateAssignment(user.uid, editing.id, input));
+      writeReportingErrors(() => updateAssignment(user.uid, editing.id, input));
       setEditingId(null);
     } else {
-      await run(() => addAssignment(user.uid, input));
+      writeReportingErrors(() => addAssignment(user.uid, input));
     }
   }
 
@@ -66,14 +64,14 @@ export function AssignmentsPage({ user }: { user: User }) {
       assignment={assignment}
       today={today}
       isEditing={assignment.id === editingId}
-      onToggle={(value) => run(() => setAssignmentDone(user.uid, assignment.id, value)).catch(() => {})}
+      onToggle={(value) => writeReportingErrors(() => setAssignmentDone(user.uid, assignment.id, value))}
       onEdit={() => {
         setEditingId(assignment.id);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
       onDelete={() => {
         if (assignment.id === editingId) setEditingId(null);
-        run(() => deleteAssignment(user.uid, assignment.id)).catch(() => {});
+        writeReportingErrors(() => deleteAssignment(user.uid, assignment.id));
       }}
     />
   );
@@ -87,7 +85,7 @@ export function AssignmentsPage({ user }: { user: User }) {
         </div>
         <div className="account">
           <span className="account-name">{user.displayName ?? user.email}</span>
-          <button type="button" className="button ghost small" onClick={() => signOutUser()}>
+          <button type="button" className="button ghost small" onClick={() => signOutUser().catch(() => setError('登出沒有成功，請再試一次。'))}>
             登出
           </button>
         </div>
@@ -106,7 +104,14 @@ export function AssignmentsPage({ user }: { user: User }) {
           <h2 id="pending-heading" className="section-title">
             待完成 <span className="count">{pending.length}</span>
           </h2>
-          {items === null ? (
+          {items === null && error ? (
+            <p className="empty">
+              清單載入失敗。
+              <button type="button" className="button ghost small" onClick={() => window.location.reload()}>
+                重新載入
+              </button>
+            </p>
+          ) : items === null ? (
             <p className="empty">載入中…</p>
           ) : pending.length === 0 ? (
             <p className="empty">{done.length ? '全部完成了，辛苦了！' : '還沒有作業，從上面新增第一筆吧。'}</p>
@@ -126,4 +131,19 @@ export function AssignmentsPage({ user }: { user: User }) {
       </main>
     </div>
   );
+}
+
+// 每分鐘與切回分頁時更新「今天」，頁面開著跨過午夜時，逾期與「今天」標示也會跟著更新。
+function useToday(): string {
+  const [today, setToday] = useState(localDateString);
+  useEffect(() => {
+    const refresh = () => setToday(localDateString());
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  return today;
 }

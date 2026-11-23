@@ -1,4 +1,5 @@
 /** 作業的核心規則：驗證、截止狀態與排序。不依賴 React 與 Firebase，方便單元測試。 */
+// 與 firestore.rules 相同：上限以 UTF-16 單位計算（String.length、規則的 size()），中文一字算 1，emoji 算 2。
 export const TITLE_MAX = 100;
 export const COURSE_MAX = 50;
 
@@ -13,19 +14,19 @@ export type Assignment = {
 };
 
 export type AssignmentInput = Pick<Assignment, 'title' | 'course' | 'dueDate'>;
-export type AssignmentForm = { title: string; course: string; dueDate: string };
-export type FieldErrors = Partial<Record<keyof AssignmentForm, string>>;
+export type AssignmentFormValues = { title: string; course: string; dueDate: string };
+export type FieldErrors = Partial<Record<keyof AssignmentFormValues, string>>;
 export type ValidationResult = { ok: true; value: AssignmentInput } | { ok: false; errors: FieldErrors };
 export type DueStatus = 'overdue' | 'today' | 'upcoming' | 'none';
 
-export function validateAssignmentInput(form: AssignmentForm): ValidationResult {
+export function validateAssignmentInput(form: AssignmentFormValues): ValidationResult {
   const title = form.title.trim();
   const course = form.course.trim();
   const dueDate = form.dueDate.trim() || null;
   const errors: FieldErrors = {};
   if (!title) errors.title = '請輸入作業名稱。';
-  else if ([...title].length > TITLE_MAX) errors.title = `作業名稱最多 ${TITLE_MAX} 字。`;
-  if ([...course].length > COURSE_MAX) errors.course = `課程名稱最多 ${COURSE_MAX} 字。`;
+  else if (title.length > TITLE_MAX) errors.title = `作業名稱最多 ${TITLE_MAX} 字。`;
+  if (course.length > COURSE_MAX) errors.course = `課程名稱最多 ${COURSE_MAX} 字。`;
   if (dueDate !== null && !isCalendarDate(dueDate)) errors.dueDate = '截止日期格式不正確。';
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { title, course, dueDate } };
 }

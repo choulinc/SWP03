@@ -90,6 +90,26 @@ describe('field validation', () => {
     await assertFails(setDoc(aliceDoc(alice()), validAssignment(overrides)));
   });
 
+  // 規則的 size() 以 UTF-16 單位計算：中文一字算 1，emoji 算 2。前端用同樣算法，兩邊才不會不一致。
+  it.each([
+    ['100 Chinese characters', '字'.repeat(100)],
+    ['50 emoji', '😀'.repeat(50)],
+  ])('accepts a title of %s', async (_label, title) => {
+    await assertSucceeds(setDoc(aliceDoc(alice()), validAssignment({ title })));
+  });
+
+  it.each([
+    ['101 Chinese characters', { title: '字'.repeat(101) }],
+    ['51 emoji', { title: '😀'.repeat(51) }],
+    ['a course of 51 Chinese characters', { course: '課'.repeat(51) }],
+    ['an untrimmed title', { title: ' 期中報告 ' }],
+    ['an untrimmed course', { course: '統計學 ' }],
+    ['an impossible month', { dueDate: '2026-13-01' }],
+    ['an impossible day', { dueDate: '2026-12-32' }],
+  ])('rejects %s', async (_label, overrides) => {
+    await assertFails(setDoc(aliceDoc(alice()), validAssignment(overrides)));
+  });
+
   it('rejects a missing field', async () => {
     const { course: _course, ...withoutCourse } = validAssignment();
     await assertFails(setDoc(aliceDoc(alice()), withoutCourse));

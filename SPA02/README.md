@@ -20,11 +20,15 @@
 
 | 指令 | 內容 | 結果（2026-11-23） |
 | --- | --- | --- |
-| `npm test` | 核心邏輯：驗證、截止狀態、排序分組 | 14 通過 |
-| `npm run test:rules` | 安全規則，於 Firestore 模擬器執行 | 16 通過；把規則改成全開放時 14 個失敗，證明測試有效 |
+| `npm test` | 核心邏輯：驗證、截止狀態、排序分組 | 15 通過 |
+| `npm run test:rules` | 安全規則，於 Firestore 模擬器執行 | 25 通過；把規則改成全開放時對應測試會失敗，證明測試有效 |
 | `npm run typecheck`、`npm run lint` | TypeScript、oxlint | 無錯誤 |
 
 另以 `npm run emulators` + `npm run dev:emulators` 在本機模擬器用瀏覽器完整操作：登入、空白與超長驗證、新增四筆（逾期、今天、未來、無截止日）排序正確、勾選完成、修改帶入原值、刪除確認、重新整理保留、390px 手機版面無水平捲動、登出。
+
+## Code Review
+
+依 `implement` 最後一步做了兩面向的 `code-review`（程式品質、規格符合度），發現的問題已先寫測試再修正並重新部署，見 [CODE_REVIEW.md](CODE_REVIEW.md)。
 
 ## 上線驗證（2026-11-23）
 

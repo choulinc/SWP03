@@ -144,3 +144,4 @@ button:disabled { cursor: wait; opacity: 0.6; }
   .assignment { grid-template-columns: auto minmax(0, 1fr); }
   .assignment-actions { grid-column: 2; justify-content: flex-end; flex-wrap: wrap; }
 }
+.empty .button { margin-left: 8px; }

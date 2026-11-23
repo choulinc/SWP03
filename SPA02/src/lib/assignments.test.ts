@@ -39,6 +39,14 @@ describe('validateAssignmentInput', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('counts length the same way as the Firestore rules (an emoji counts as 2)', () => {
+    expect(validateAssignmentInput({ title: '😀'.repeat(50), course: '', dueDate: '' }).ok).toBe(true);
+    expect(validateAssignmentInput({ title: '😀'.repeat(51), course: '', dueDate: '' })).toEqual({
+      ok: false,
+      errors: { title: '作業名稱最多 100 字。' },
+    });
+  });
+
   it('rejects an impossible date', () => {
     expect(validateAssignmentInput({ title: '作業', course: '', dueDate: '2026-02-30' })).toEqual({
       ok: false,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   GoogleAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
@@ -8,6 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth } from './firebase';
+import { errorCode } from './lib/errors';
 
 export type AuthState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; user: User };
 
@@ -27,7 +29,7 @@ export async function signInWithGoogle() {
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    const code = (error as { code?: string }).code;
+    const code = errorCode(error);
     if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
       await signInWithRedirect(auth, provider);
       return;
@@ -39,4 +41,14 @@ export async function signInWithGoogle() {
 
 export function signOutUser() {
   return signOut(auth);
+}
+
+// 重新導向登入回來後才知道成功與否；失敗時回傳錯誤讓登入頁顯示。
+export async function redirectSignInError(): Promise<boolean> {
+  try {
+    await getRedirectResult(auth);
+    return false;
+  } catch {
+    return true;
+  }
 }
