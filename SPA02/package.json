@@ -1,0 +1,38 @@
+{
+  "name": "spa02",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run src",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-homework-list \"vitest run --config vitest.rules.config.ts\"",
+    "typecheck": "tsc -b",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-homework-list",
+    "dev:emulators": "VITE_USE_EMULATORS=true VITE_FIREBASE_API_KEY=demo-key VITE_FIREBASE_AUTH_DOMAIN=demo-homework-list.firebaseapp.com VITE_FIREBASE_PROJECT_ID=demo-homework-list VITE_FIREBASE_APP_ID=demo-app vite"
+  },
+  "dependencies": {
+    "firebase": "^12.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "firebase-tools": "^15.37.0",
+    "oxlint": "^1.90.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6",
+    "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "@firebase/app": "0.16.7",
+    "@firebase/app-compat": "0.5.23"
+  }
+}

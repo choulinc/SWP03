@@ -1,0 +1,185 @@
+<script>
+  (function () {
+    'use strict';
+    var busy = false;
+    var modelName = 'Gemini';
+    var elements = {};
+    ['captureTab', 'listTab', 'capturePanel', 'listPanel', 'cameraButton', 'galleryButton', 'cameraInput',
+      'galleryInput', 'preview', 'previewImage', 'recognizing', 'recognizingText', 'result', 'resultFields',
+      'monthSelect', 'summaryCount', 'summaryTotal', 'listLoading', 'listEmpty', 'invoiceList', 'error'].forEach(function (id) {
+      elements[id] = document.getElementById(id);
+    });
+
+    elements.captureTab.addEventListener('click', function () { showTab(false); });
+    elements.listTab.addEventListener('click', function () { showTab(true); });
+    elements.cameraButton.addEventListener('click', function () { elements.cameraInput.click(); });
+    elements.galleryButton.addEventListener('click', function () { elements.galleryInput.click(); });
+    elements.cameraInput.addEventListener('change', handleFile);
+    elements.galleryInput.addEventListener('change', handleFile);
+    elements.monthSelect.addEventListener('change', function () { loadList(elements.monthSelect.value); });
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      setBusy(true);
+      showError('請透過部署完成的網址開啟此頁面。');
+    } else {
+      setBusy(true);
+      google.script.run.withSuccessHandler(function (config) {
+        setBusy(!config.configured);
+        if (config.model) modelName = config.model.replace(/^gemini-/, 'Gemini ').replace(/-/g, ' ').replace(/\bflash\b/, 'Flash').replace(/\blite\b/, 'Lite');
+        if (!config.configured) showError('服務尚未完成設定，請聯絡管理者。');
+      }).withFailureHandler(function () { showError('無法載入服務，請重新整理頁面後再試。'); }).getPublicConfig();
+    }
+
+    function showTab(list) {
+      elements.captureTab.classList.toggle('active', !list);
+      elements.listTab.classList.toggle('active', list);
+      elements.captureTab.setAttribute('aria-selected', String(!list));
+      elements.listTab.setAttribute('aria-selected', String(list));
+      elements.capturePanel.hidden = list;
+      elements.listPanel.hidden = !list;
+      elements.error.hidden = true;
+      if (list) loadMonths();
+    }
+
+    function setBusy(value) {
+      busy = value;
+      elements.cameraButton.disabled = value;
+      elements.galleryButton.disabled = value;
+    }
+
+    function handleFile(event) {
+      var file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file || busy) return;
+      if (!/^image\//.test(file.type)) return showError('請選擇照片檔。');
+      elements.error.hidden = true;
+      elements.result.hidden = true;
+      setBusy(true);
+      resizeImage(file).then(function (dataUrl) {
+        elements.previewImage.src = dataUrl;
+        elements.preview.hidden = false;
+        elements.recognizingText.textContent = modelName + ' 辨識中...';
+        elements.recognizing.hidden = false;
+        google.script.run.withSuccessHandler(function (response) {
+          elements.recognizing.hidden = true;
+          setBusy(false);
+          if (!response || !response.ok) return showError((response && response.error) || '辨識失敗，請再試一次。');
+          renderResult(response.invoice);
+        }).withFailureHandler(function () {
+          elements.recognizing.hidden = true;
+          setBusy(false);
+          showError('連線中斷，請再試一次。');
+        }).recognizeInvoice({ mimeType: 'image/jpeg', data: dataUrl.split(',')[1] });
+      }).catch(function () {
+        setBusy(false);
+        showError('無法讀取這張照片，請改用 JPG 或 PNG。');
+      });
+    }
+
+    // 手機照片常超過 5 MB，先縮到長邊 1600px 再上傳，文字仍清楚可辨。
+    function resizeImage(file) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(file);
+        var image = new Image();
+        image.onload = function () {
+          var scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(image.naturalWidth * scale);
+          canvas.height = Math.round(image.naturalHeight * scale);
+          var context = canvas.getContext('2d');
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        image.onerror = function () { URL.revokeObjectURL(url); reject(); };
+        image.src = url;
+      });
+    }
+
+    function renderResult(invoice) {
+      elements.resultFields.replaceChildren();
+      [['發票號碼：', invoice.invoiceNumber], ['開立日期：', invoice.date], ['商店名稱：', invoice.sellerName],
+        ['統一編號：', invoice.sellerTaxId], ['總金額：', null], ['明細：', invoice.items]].forEach(function (pair) {
+        var term = document.createElement('dt');
+        var detail = document.createElement('dd');
+        term.textContent = pair[0];
+        if (pair[1] === null) detail.append('NT$ ', amountNode(invoice.total));
+        else detail.textContent = pair[1];
+        elements.resultFields.append(term, detail);
+      });
+      elements.result.hidden = false;
+    }
+
+    function amountNode(value) {
+      var span = document.createElement('span');
+      span.className = 'amount';
+      span.textContent = Number(value).toLocaleString('zh-TW');
+      return span;
+    }
+
+    function loadMonths() {
+      var selected = elements.monthSelect.value;
+      setListLoading(true);
+      google.script.run.withSuccessHandler(function (response) {
+        if (!response || !response.ok) { setListLoading(false); return showError((response && response.error) || '無法讀取清單。'); }
+        elements.monthSelect.replaceChildren();
+        response.months.forEach(function (month) {
+          var option = document.createElement('option');
+          option.value = month; option.textContent = month;
+          elements.monthSelect.appendChild(option);
+        });
+        if (!response.months.length) { setListLoading(false); renderList({ count: 0, total: 0, invoices: [] }); return; }
+        if (response.months.indexOf(selected) >= 0) elements.monthSelect.value = selected;
+        loadList(elements.monthSelect.value);
+      }).withFailureHandler(function () { setListLoading(false); showError('連線中斷，請再試一次。'); }).getInvoiceMonths();
+    }
+
+    function loadList(month) {
+      setListLoading(true);
+      google.script.run.withSuccessHandler(function (response) {
+        setListLoading(false);
+        if (!response || !response.ok) return showError((response && response.error) || '無法讀取清單。');
+        renderList(response);
+      }).withFailureHandler(function () { setListLoading(false); showError('連線中斷，請再試一次。'); }).getInvoices(month);
+    }
+
+    function setListLoading(value) {
+      elements.listLoading.hidden = !value;
+      elements.monthSelect.disabled = value;
+      if (value) { elements.invoiceList.replaceChildren(); elements.listEmpty.hidden = true; }
+    }
+
+    function renderList(data) {
+      elements.summaryCount.textContent = data.count + ' 張';
+      elements.summaryTotal.textContent = 'NT$ ' + Number(data.total).toLocaleString('zh-TW');
+      elements.invoiceList.replaceChildren();
+      elements.listEmpty.hidden = data.invoices.length > 0;
+      data.invoices.forEach(function (invoice) {
+        var item = document.createElement('li');
+        item.className = 'invoice';
+        var head = document.createElement('div');
+        head.className = 'invoice-head';
+        var name = document.createElement('span');
+        name.textContent = invoice.sellerName;
+        var amount = amountNode(invoice.total);
+        amount.textContent = 'NT$ ' + amount.textContent;
+        head.append(name, amount);
+        var meta = document.createElement('p');
+        meta.className = 'meta';
+        meta.textContent = '📅 ' + invoice.date + '　|　🧾 ' + invoice.invoiceNumber + '（統編:' + invoice.sellerTaxId + '）';
+        var items = document.createElement('p');
+        items.className = 'items';
+        items.textContent = invoice.items;
+        item.append(head, meta, items);
+        elements.invoiceList.appendChild(item);
+      });
+    }
+
+    function showError(message) {
+      elements.error.textContent = message;
+      elements.error.hidden = false;
+    }
+  })();
+</script>

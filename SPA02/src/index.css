@@ -1,0 +1,146 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2b27;
+  --muted: #66756f;
+  --paper: #f5f3ee;
+  --card: #ffffff;
+  --line: #e3e1da;
+  --brand: #2f5d50;
+  --brand-soft: #e4eee9;
+  --danger: #c0392b;
+  --danger-soft: #fbeae8;
+  --today: #b86e00;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); }
+h1, h2, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: 0.6; }
+:focus-visible { outline: 3px solid #8fbfae; outline-offset: 2px; }
+
+.splash { padding: 40vh 16px 0; text-align: center; color: var(--muted); }
+
+.button {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 600;
+  background: none;
+}
+.button.small { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+.button.primary { background: var(--brand); color: #fff; }
+.button.primary:hover:not(:disabled) { background: #264c42; }
+.button.ghost { border-color: var(--line); background: var(--card); color: var(--muted); }
+.button.ghost:hover:not(:disabled) { color: var(--ink); border-color: #c9c6bd; }
+.button.danger { background: var(--danger); color: #fff; }
+
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 16px;
+}
+.brand-mark.large { width: 56px; height: 56px; border-radius: 16px; font-size: 30px; }
+
+/* 登入頁 */
+.sign-in { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.sign-in-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 36px 28px;
+  text-align: center;
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+.sign-in-card h1 { font-size: 28px; }
+.sign-in-card > p { color: var(--muted); }
+.features { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; text-align: left; font-size: 14px; }
+.features li::before { content: '✓'; color: var(--brand); font-weight: 700; margin-right: 8px; }
+.google { width: 100%; padding: 13px; }
+
+/* 清單頁 */
+.page { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; }
+.account { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.account-name { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.content { display: grid; gap: 24px; }
+
+.assignment-form {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+.assignment-form.is-editing { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.assignment-form h2 { font-size: 16px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: #fcfbf8;
+}
+.field input[aria-invalid='true'] { border-color: var(--danger); background: var(--danger-soft); }
+.field-error { color: var(--danger); font-size: 13px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.alert { background: var(--danger-soft); color: #8e2a20; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+
+.section-title { font-size: 15px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.count { background: var(--brand-soft); color: var(--brand); border-radius: 999px; padding: 0 9px; font-size: 13px; }
+.empty { color: var(--muted); font-size: 14px; padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 14px; }
+
+.assignment-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.assignment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.assignment.is-editing { border-color: var(--brand); }
+.assignment-check { width: 22px; height: 22px; accent-color: var(--brand); margin: 0; cursor: pointer; }
+.assignment-title { font-weight: 600; overflow-wrap: anywhere; }
+.assignment.is-done .assignment-title { text-decoration: line-through; color: var(--muted); }
+.assignment-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.assignment-meta:empty { display: none; }
+.course { overflow-wrap: anywhere; }
+.due { display: inline-flex; gap: 6px; align-items: center; }
+.due strong { font-size: 12px; border-radius: 6px; padding: 0 6px; }
+.due-overdue { color: var(--danger); font-weight: 600; }
+.due-overdue strong { background: var(--danger-soft); }
+.due-today { color: var(--today); font-weight: 600; }
+.due-today strong { background: #fdf1dc; }
+.assignment-actions { display: flex; gap: 6px; align-items: center; }
+.assignment-actions.confirm span { font-size: 13px; color: var(--danger); white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .field-row { grid-template-columns: 1fr; }
+  .assignment { grid-template-columns: auto minmax(0, 1fr); }
+  .assignment-actions { grid-column: 2; justify-content: flex-end; flex-wrap: wrap; }
+}

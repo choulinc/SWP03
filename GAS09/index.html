@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Stylesheet'); ?>
+</head>
+<body>
+  <main class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab active" id="captureTab" type="button" role="tab" aria-selected="true" aria-controls="capturePanel">📸 拍照記帳</button>
+      <button class="tab" id="listTab" type="button" role="tab" aria-selected="false" aria-controls="listPanel">📅 發票清單</button>
+    </div>
+
+    <section id="capturePanel" role="tabpanel" aria-labelledby="captureTab">
+      <div class="actions">
+        <button class="action camera" id="cameraButton" type="button">📸 拍照</button>
+        <button class="action gallery" id="galleryButton" type="button">🖼️ 選照片</button>
+      </div>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+      <input id="galleryInput" type="file" accept="image/*" hidden>
+      <div class="preview" id="preview" hidden><img id="previewImage" alt="發票照片預覽"></div>
+      <div class="loading" id="recognizing" role="status" hidden><span class="spinner"></span><p id="recognizingText">Gemini 辨識中...</p></div>
+      <div class="result" id="result" hidden>
+        <p class="success">✅ 已辨識並存入試算表！</p>
+        <dl id="resultFields"></dl>
+      </div>
+    </section>
+
+    <section id="listPanel" role="tabpanel" aria-labelledby="listTab" hidden>
+      <div class="month-row">
+        <label for="monthSelect">選擇月份：</label>
+        <select id="monthSelect"></select>
+      </div>
+      <div class="summary">
+        <div><span>發票張數</span><strong id="summaryCount">0 張</strong></div>
+        <div><span>消費總額</span><strong id="summaryTotal">NT$ 0</strong></div>
+      </div>
+      <div class="loading" id="listLoading" role="status" hidden><span class="spinner"></span><p>載入清單中...</p></div>
+      <p class="empty" id="listEmpty" hidden>這個月份還沒有發票。</p>
+      <ul class="invoice-list" id="invoiceList"></ul>
+    </section>
+
+    <p class="error" id="error" role="alert" hidden></p>
+  </main>
+  <?!= include('JavaScript'); ?>
+</body>
+</html>
