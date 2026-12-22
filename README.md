@@ -14,3 +14,4 @@
 | GAS10 外送訂單正規化 | [試算表](https://docs.google.com/spreadsheets/d/1POCfUybRMVby7SMjISDNKnrOCw_t0RIT545u1D_zYjQ/edit) · [說明](GAS10/README.md) |
 | SPA01 Grill Me Spec | [Spec](SPA01/SPEC.md) · [grill-me 紀錄](SPA01/grill-me.md) |
 | SPA02 SPA Project | [作業清單](https://aiad-homework-list.web.app) · [說明](SPA02/README.md) |
+| 餘暉｜西子灣夕照預報 | [網站](https://choulinc.github.io/SWP03/afterglow/) · [說明](afterglow/README.md) |

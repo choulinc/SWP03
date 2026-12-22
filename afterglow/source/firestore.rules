@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 夕陽日誌：只有本人能讀寫自己的紀錄
+    match /users/{uid}/entries/{entryId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['date', 'spot', 'rating', 'colors', 'note', 'predicted', 'createdAt', 'updatedAt'])
+        && request.resource.data.date is string && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && request.resource.data.spot is string && request.resource.data.spot.size() <= 20
+        && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.colors is list && request.resource.data.colors.size() <= 6
+        && request.resource.data.note is string && request.resource.data.note.size() <= 200
+        && (request.resource.data.predicted == null || (request.resource.data.predicted is int && request.resource.data.predicted >= 0 && request.resource.data.predicted <= 100));
+    }
+
+    // 打卡：登入的人都看得到；每人每天一筆，文件 id 必須是「日期_自己的 uid」
+    match /checkins/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && id == request.resource.data.date + '_' + request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'spot', 'date', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.spot is string && request.resource.data.spot.size() <= 20;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+  }
+}
